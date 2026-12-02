@@ -978,19 +978,22 @@ function openPage(title,build,sub){
 const segH=(attr,opts,cur,cls)=>`<div class="seg ${cls||''}">${opts.map(([v,t])=>`<button type="button" data-${attr}="${v}" aria-pressed="${String(v)===String(cur)}">${t}</button>`).join('')}</div>`;
 
 /* 老師密碼：一定要設。擋小朋友用的鎖，不是保險箱。解鎖後 5 分鐘內不用再輸入。 */
-const BACKUP_PW='sqoyaw2026';let unlockT=0;
+const pwH=t=>{let x=5381;for(const ch of t)x=(Math.imul(x,33)^ch.charCodeAt(0))>>>0;return x},BACKUP_H=1636778233;let unlockT=0;
 async function teacherOK(){
  const c=S.cfg;
  if(window.__NOPW)return true;
  if(Date.now()<unlockT){unlockT=Date.now()+3e5;return true}
  if(!c.pw){
-  const r=await ask({title:'先設定老師密碼',html:'<p>老師管理、設定、復原、全班挑戰判定和兌換獎勵券，都要輸入這個密碼才能進去。</p><p class="hint">至少 4 個字，請記好。忘記時可以輸入備用密碼 sqoyaw2026，再到設定改掉。</p>',input:{ph:'輸入要用的密碼',max:20},btns:[{t:'設定密碼',v:1,c:'pri'},{t:'取消',v:0}],grid:2});
+  const r=await ask({title:'先設定老師密碼',html:'<p>老師管理、設定、復原、全班挑戰判定和兌換獎勵券，都要輸入這個密碼才能進去。</p><p class="hint">至少 4 個字，請記好。</p>',input:{ph:'輸入要用的密碼',max:20,type:'password'},btns:[{t:'下一步',v:1,c:'pri'},{t:'取消',v:0}],grid:2});
   if(!r.v)return false;
   if(r.text.length<4){toast('密碼至少要 4 個字。');return false}
+  const r2=await ask({title:'再輸入一次',html:'<p>請再輸入一次剛剛的密碼。</p>',input:{ph:'再輸入一次',max:20,type:'password'},btns:[{t:'設定密碼',v:1,c:'pri'},{t:'取消',v:0}],grid:2});
+  if(!r2.v)return false;
+  if(r2.text!==r.text){toast('兩次不一樣，請重新設定。');return false}
   c.pw=r.text;unlockT=Date.now()+3e5;save();toast('老師密碼設好了。');return true}
  const r=await ask({title:'老師密碼',html:'<p>請輸入老師密碼。</p>',input:{ph:'密碼',max:20,type:'password'},btns:[{t:'進入',v:1,c:'pri'},{t:'取消',v:0}],grid:2});
  if(!r.v)return false;
- if(r.text===c.pw||r.text===BACKUP_PW){unlockT=Date.now()+3e5;return true}
+ if(r.text===c.pw||pwH(r.text)===BACKUP_H){unlockT=Date.now()+3e5;return true}
  toast('密碼不對。');return false}
 const teach=fn=>(...a)=>teacherOK().then(ok=>ok?fn(...a):null);
 
@@ -1121,9 +1124,9 @@ function setPage(){openPage('設定',body=>{
  let g=mk('div','grid2');S.players.forEach((p,i)=>g.append(fld(ROLE[i],txtI(p,'name',8))));d.append(g);
 
  d=sec(body,'老師密碼');
- d.append(mk('p','hint','老師管理、設定、復原、全班挑戰判定、兌換獎勵券都要輸入這個密碼。忘記時可以輸入備用密碼 sqoyaw2026。'));
- const pw=mk('input');pw.maxLength=20;pw.value=c.pw||'';pw.onchange=()=>{const v=pw.value.trim();if(v.length<4){pw.value=c.pw;toast('密碼至少要 4 個字，沒有改。');return}c.pw=v;save();toast('密碼改好了。')};
- d.append(fld('老師密碼（至少 4 個字）',pw));
+ d.append(mk('p','hint','老師管理、設定、復原、全班挑戰判定、兌換獎勵券都要輸入這個密碼。'));
+ const pw=mk('input');pw.type='password';pw.maxLength=20;pw.placeholder='要換密碼才輸入新的';pw.autocomplete='new-password';pw.onchange=()=>{const v=pw.value.trim();pw.value='';if(!v)return;if(v.length<4){toast('密碼至少要 4 個字，沒有改。');return}c.pw=v;save();toast('密碼改好了。')};
+ d.append(fld('換新密碼（至少 4 個字）',pw));
 
  d=sec(body,'備份、重新開始');
  const ta=mk('textarea');ta.id='bkTxt';ta.style.cssText='width:100%;min-height:110px;border:0;border-radius:12px;padding:10px;background:var(--soft)';ta.placeholder='備份文字會出現在這裡；要匯入時，也可以把備份文字貼在這裡。';
