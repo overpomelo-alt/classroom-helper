@@ -370,6 +370,17 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .trow>div.ti2{white-space:normal}
 .ti2 .sp:last-of-type{display:none} .ti2>span:last-child{display:block}
 @media (orientation:portrait){#top h1{font-size:22px} #hClass{padding:0 12px}}
+/* 多人加扣分：加分／扣分切換，扣分原因按鈕直接帶分數 */
+.opts.mm{margin-top:14px}
+.opts.mm .btn{font-size:18px;min-height:48px}
+.opts.mm .btn[data-mm=minus][aria-pressed=true]{background:var(--terra)}
+.dgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dgrid .dbtn{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:50px;padding:0 14px;text-align:left}
+.dgrid .dbtn b{color:var(--terra);font-size:18px}
+.dgrid .dbtn[aria-pressed=true]{background:var(--terra);color:#fff}
+.dgrid .dbtn[aria-pressed=true] b{color:#fff}
+#mGo.neg:disabled{opacity:.5}
+@media (orientation:portrait){.dgrid{grid-template-columns:repeat(2,1fr)}.dgrid .dbtn{font-size:14px;padding:0 10px}}
 </style>
 </head>
 <body class="v-map">
@@ -993,9 +1004,9 @@ function logEv(e,lf){const b=e.target.closest('[data-lk]');if(b){lf.k=b.dataset.
 
 function dedList(){return S.cfg.ded.filter(d=>d&&d.n&&d.p>0)}
 function teachPage(tab0){
- let tab=tab0||'add',mn=2,mwhy='',mcus='',sure=0;const msel=new Set(),lf={k:'all',w:-2},c=S.cfg;
+ let tab=tab0||'add',mn=2,mwhy='',mcus='',sure=0,mm='plus',md=-1;const msel=new Set(),lf={k:'all',w:-2},c=S.cfg;
  const ov=openPage('老師管理',body=>{
-  const draw=()=>{const I=inis(),D=dedList();let h=segH('tab',[['add','加扣分'],['multi','多人加分'],['log','紀錄'],['round','本輪結算']],tab);
+  const draw=()=>{const I=inis(),D=dedList();let h=segH('tab',[['add','加扣分'],['multi',PORT()?'多人':'多人加扣分'],['log','紀錄'],['round','本輪結算']],tab);
    if(tab==='add'){
     h+=S.players.map((p,i)=>{const d=dayDed(p);
      return `<div class="rowc trow" style="--pc:${COL[i]}">${av(i,I)}<div class="ti2"><b>${esc(p.name)}</b><i class="star">★</i> <b>${p.pts}</b> 分<span class="sp">|</span>可擲 ${canOf(p)} 次<span class="sp">|</span><span class="${d>=c.dailyLimit?'am neg':''}">今日扣分 ${d}／${c.dailyLimit}</span></div>
@@ -1004,13 +1015,16 @@ function teachPage(tab0){
     const l=S.log[S.log.length-1];
     h+=`<div class="lastbar"><span>${l?`最近操作：${l.who>=0?esc(S.players[l.who].name):'全班'} ${l.a?(l.a>0?'+':'−')+Math.abs(l.a)+' '+(l.u||'元'):''}　${esc(l.w)}`:'還沒有操作'}</span><button type="button" id="tUndo">復原</button></div>`;
    }else if(tab==='multi'){
-    const plus=mn>0,whys=plus?['專心聽講','主動幫忙','按時完成','提前拿課本']:D.slice(0,4).map(x=>x.n);
+    const plus=mm==='plus',dx=D[md];
     h+=`<div class="lbl">選擇同學<button type="button" data-all>${msel.size===S.players.length?'全部取消':'全選'}</button></div>
      <div class="picks">${S.players.map((p,i)=>`<button type="button" class="pick" data-pick="${i}" aria-pressed="${msel.has(i)}" style="--pc:${COL[i]}">${av(i,I)}${esc(p.name)}</button>`).join('')}</div>
-     <div class="lbl">每人幾分</div><div class="opts">${[1,2,5,-1,-2].map(n=>`<button type="button" class="btn" data-mn="${n}" aria-pressed="${mn===n}">${n>0?'＋':'−'}${Math.abs(n)}</button>`).join('')}</div>
-     <div class="lbl">原因<small>選填</small></div><div class="opts">${whys.map(w=>`<button type="button" class="btn" data-why="${esc(w)}" aria-pressed="${mwhy===w}">${esc(w)}</button>`).join('')}</div>
-     <input class="inp" id="mwhy" maxlength="20" placeholder="或自己打原因" value="${esc(mcus)}">
-     <button type="button" class="btn pri" id="mGo" style="width:100%;margin-top:16px;min-height:58px;font-size:20px" ${msel.size?'':'disabled'}>${msel.size?`替 ${msel.size} 人各${plus?'加':'扣'} ${Math.abs(mn)} 分`:'先選同學'}</button>`;
+     <div class="opts mm"><button type="button" class="btn" data-mm="plus" aria-pressed="${plus}">加分</button><button type="button" class="btn" data-mm="minus" aria-pressed="${!plus}">扣分</button></div>`;
+    if(plus)h+=`<div class="lbl">每人幾分</div><div class="opts">${[1,2,5].map(n=>`<button type="button" class="btn" data-mn="${n}" aria-pressed="${mn===n}">＋${n}</button>`).join('')}</div>
+     <div class="lbl">原因<small>選填</small></div><div class="opts">${['專心聽講','主動幫忙','按時完成','提前拿課本'].map(w=>`<button type="button" class="btn" data-why="${esc(w)}" aria-pressed="${mwhy===w}">${esc(w)}</button>`).join('')}</div>
+     <input class="inp" id="mwhy" maxlength="20" placeholder="或自己打原因" value="${esc(mcus)}">`;
+    else h+=`<div class="lbl">扣分原因<small>分數已經定好，按原因就好</small></div><div class="opts dgrid">${D.map((x,j)=>`<button type="button" class="btn dbtn" data-md="${j}" aria-pressed="${md===j}"><span>${esc(x.n)}</span><b>−${x.p}</b></button>`).join('')}</div>`;
+    const ok=msel.size&&(plus||dx);
+    h+=`<button type="button" class="btn ${plus?'pri':'neg'}" id="mGo" style="width:100%;margin-top:16px;min-height:58px;font-size:20px" ${ok?'':'disabled'}>${!msel.size?'先選同學':plus?`替 ${msel.size} 人各加 ${mn} 分`:dx?`${esc(dx.n)}：替 ${msel.size} 人各扣 ${dx.p} 分`:'先選扣分原因'}</button>`;
    }else if(tab==='round'){
     const R=rankData('round'),days=roundDays();
     h+=`<div class="rnd"><b>第 ${S.round} 輪</b><span>從 ${S.roundStart.slice(5).replace('-','/')} 開始・已經玩了 ${days} 天（一輪 ${c.roundDays} 個上學天）</span></div>
@@ -1030,9 +1044,11 @@ function teachPage(tab0){
    if(e.target.closest('#tUndo')){const u=U.pop();if(!u){toast('沒有可以復原的步驟。');return}const lg=S.log.slice(0,u.n);S=JSON.parse(u.s);S.log=lg;save();draw();return}
    const pk=e.target.closest('[data-pick]');if(pk){const i=+pk.dataset.pick;msel.has(i)?msel.delete(i):msel.add(i);draw();return}
    if(e.target.closest('[data-all]')){if(msel.size===S.players.length)msel.clear();else S.players.forEach((_,i)=>msel.add(i));draw();return}
-   const m=e.target.closest('[data-mn]');if(m){const o=mn;mn=+m.dataset.mn;if((o>0)!==(mn>0))mwhy='';draw();return}
+   const mo=e.target.closest('[data-mm]');if(mo){mm=mo.dataset.mm;draw();return}
+   const md2=e.target.closest('[data-md]');if(md2){md=+md2.dataset.md;draw();return}
+   const m=e.target.closest('[data-mn]');if(m){mn=+m.dataset.mn;draw();return}
    const w=e.target.closest('[data-why]');if(w){mwhy=mwhy===w.dataset.why?'':w.dataset.why;draw();return}
-   if(e.target.closest('#mGo')&&msel.size){const why=mcus.trim()||mwhy||(mn>0?'老師加分':'老師扣分'),k=msel.size;snap();msel.forEach(i=>{const p=S.players[i];if(mn>0)addPts(p,mn,why);else lose(p,-mn,why)});save();sfx(mn>0?'good':'bad');toast(`已替 ${k} 人各${mn>0?'加':'扣'} ${Math.abs(mn)} 分`);msel.clear();mcus='';mwhy='';draw();return}
+   if(e.target.closest('#mGo')&&msel.size){const k=msel.size;if(mm==='plus'){const why=mcus.trim()||mwhy||'老師加分';snap();msel.forEach(i=>addPts(S.players[i],mn,why));sfx('good');toast(`已替 ${k} 人各加 ${mn} 分`)}else{const x=dedList()[md];if(!x)return;snap();msel.forEach(i=>lose(S.players[i],x.p,x.n));sfx('bad');toast(`${x.n}：已替 ${k} 人各扣 ${x.p} 分`)}save();msel.clear();mcus='';mwhy='';md=-1;draw();return}
    if(e.target.closest('#rGo')){if(!sure){sure=1;draw();setTimeout(()=>{if(sure){sure=0;if(tab==='round'&&document.body.contains(body))draw()}},6000);return}
     sure=0;const res=settleRound();save();ov.querySelector('[data-close]').click();showSettle(res)}
   };
