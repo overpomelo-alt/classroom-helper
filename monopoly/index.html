@@ -381,6 +381,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .dgrid .dbtn[aria-pressed=true] b{color:#fff}
 #mGo.neg:disabled{opacity:.5}
 @media (orientation:portrait){.dgrid{grid-template-columns:repeat(2,1fr)}.dgrid .dbtn{font-size:14px;padding:0 10px}}
+.syncst{margin:6px 0 0;font-size:14px}
 </style>
 </head>
 <body class="v-map">
@@ -522,7 +523,7 @@ function normalize(o){
 }
 let saveWarned=false;
 function load(){try{const t=localStorage.getItem(KEY);if(t){const o=normalize(JSON.parse(t));if(o)return o}}catch(e){}return fresh()}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!saveWarned){saveWarned=true;toast('這個瀏覽器現在無法自動存檔，請到「選單 → 設定」做備份。')}}}
+function save(){syncDirty();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!saveWarned){saveWarned=true;toast('這個瀏覽器現在無法自動存檔，請到「選單 → 設定」做備份。')}}}
 let S=load(), U=[], busy=false, msg='點上面的名字選同學，就可以擲骰子。';
 const VIS=new Set();
 const cur=()=>S.players[S.sel];
@@ -1077,6 +1078,7 @@ async function showSettle(rec){
  render(true)}
 function menuPage(){openPage('選單',(body,close)=>{const n=S.classPend.length;
  body.innerHTML=`<div class="mhead2">${LOGO}<div><b>環山大富翁</b><span>${S.players.length} 位玩家・第 ${S.round} 輪</span></div></div>
+  ${SY.on?`<p id="syncSt" class="hint syncst">${esc(syncState())}</p>`:''}
   <div class="lbl">遊戲</div><div class="mgrid"><button type="button" class="btn" data-go="class">${ic('G')}全班挑戰${n?`（${n}）`:''}</button><button type="button" class="btn" data-go="rank">${ic('trophy')}排行榜</button><button type="button" class="btn" data-go="tiles">${ic('board')}格子一覽</button><button type="button" class="btn" data-go="log">${ic('note')}紀錄</button></div>
   <div class="lbl">老師工具<small>要輸入密碼</small></div><div class="mlist"><button type="button" class="btn" data-go="teach">加扣分</button><button type="button" class="btn" data-go="round">本輪結算</button><button type="button" class="btn" data-go="undo">復原上一步</button><button type="button" class="btn" data-go="set">設定</button></div>
   <button type="button" class="back" data-go="back">← 回到遊戲</button>`;
@@ -1100,6 +1102,95 @@ function logPage(){const lf={k:'all',w:-2};openPage('紀錄',body=>{
  const draw=()=>{body.innerHTML=logH(lf)};
  body.onclick=e=>{if(logEv(e,lf))draw()};body.onchange=e=>{if(logEv(e,lf))draw()};
  draw()})}
+/* ---------- 雲端同步（只在 claude.ai 開啟時運作） ---------- */
+var SY={db:null,on:false,ready:false,applying:false,writing:false,again:false,dirty:false,t:0,pend:null,logJ:[],st:'off',warned:false,
+ rev:+(lsGet(KEY+'.rev')||0),synced:lsGet(KEY+'.synced')==='1',dev:Math.random().toString(36).slice(2,9)};
+var LOGC=500;
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,String(v))}catch(e){}}
+function syncDirty(){if(!SY||SY.applying)return;SY.rev++;lsSet(KEY+'.rev',SY.rev);if(!SY.ready)return;SY.dirty=true;clearTimeout(SY.t);SY.t=setTimeout(syncPush,1200)}
+function syncState(){return {off:'',wait:'還沒連上雲端，進度先存在這台，連上後會自動上傳。',ok:'雲端同步：已連線，進度會自動同步到其他裝置。',push:'雲端同步：上傳中…',err:'雲端同步：暫時連不上，進度先存在這台，稍後會再試。'}[SY.st]||''}
+function setSt(s){SY.st=s;const el=document.getElementById('syncSt');if(el)el.textContent=syncState()}
+async function syncPush(){
+ if(!SY.ready)return;
+ if(SY.writing){SY.again=true;return}
+ SY.writing=true;SY.dirty=false;setSt('push');
+ try{
+  const c=Object.assign({},S);delete c.log;
+  const rev=SY.rev,L=S.log||[],n=Math.ceil(L.length/LOGC);
+  for(let i=0;i<n;i++){const j=JSON.stringify(L.slice(i*LOGC,(i+1)*LOGC));if(SY.logJ[i]!==j){await SY.db.doc('game/log'+i).set({j});SY.logJ[i]=j}}
+  for(let i=n;i<SY.logJ.length;i++)if(SY.logJ[i]!=null)await SY.db.doc('game/log'+i).delete();
+  SY.logJ.length=n;
+  await SY.db.doc('game/state').set({j:JSON.stringify(c),rev,logs:n,dev:SY.dev,at:Date.now()});
+  if(!SY.synced){SY.synced=true;lsSet(KEY+'.synced','1')}
+  setSt('ok');
+ }catch(e){
+  setSt('err');
+  if(e&&e.code==='quota_exceeded'&&!SY.warned){SY.warned=true;toast('雲端空間滿了，進度只存在這台電腦。請到「設定 → 備份」存一份備份。',6000)}
+  SY.dirty=true;clearTimeout(SY.t);SY.t=setTimeout(syncPush,15000);
+ }finally{SY.writing=false;if(SY.again){SY.again=false;syncPush()}}
+}
+function syncRemote(snap){
+ const m={};snap.docs.forEach(d=>{if(d.exists)m[d.id]=d.data()});
+ const st=m.state;if(!st||typeof st.j!=='string')return null;
+ const log=[],logJ=[];
+ for(let i=0;i<(+st.logs||0);i++){const x=m['log'+i];const j=x&&typeof x.j==='string'?x.j:'[]';logJ.push(j);try{const a=JSON.parse(j);if(Array.isArray(a))log.push(...a)}catch(e){}}
+ let o;try{o=JSON.parse(st.j)}catch(e){return null}
+ o.log=log;o=normalize(o);if(!o)return null;
+ return {o,rev:+st.rev||0,dev:st.dev,logJ,n:log.length};
+}
+function syncApply(r,quiet){
+ SY.applying=true;
+ try{S=r.o;SY.rev=r.rev;SY.logJ=r.logJ.slice();lsSet(KEY+'.rev',SY.rev);U.length=0;save()}finally{SY.applying=false}
+ if(!SY.synced){SY.synced=true;lsSet(KEY+'.synced','1')}
+ render(true);if(!quiet)toast('已更新成其他裝置的最新進度。');
+}
+function syncIdle(){return !busy&&!document.querySelector('.ov')}
+function syncTry(){
+ const r=SY.pend;if(!r)return;
+ if(!syncIdle()){setTimeout(syncTry,1500);return}
+ SY.pend=null;if(r.rev>SY.rev)syncApply(r);
+}
+async function syncFirst(r){
+ if(!r){SY.ready=true;syncPush();return}
+ if(SY.synced){
+  SY.ready=true;
+  if(r.rev>SY.rev){SY.pend=r;syncTry()}
+  else if(SY.rev>r.rev){SY.logJ=r.logJ.slice();syncPush()}
+  else{SY.logJ=r.logJ.slice();setSt('ok')}
+  return}
+ const localN=(S.log||[]).length;
+ if(!localN){syncApply(r,true);SY.ready=true;setSt('ok');toast('已連上雲端，載入雲端的進度。');return}
+ if(!r.n){SY.ready=true;syncPush();toast('已連上雲端，這台的進度會自動同步。');return}
+ while(!syncIdle())await new Promise(z=>setTimeout(z,1000));
+ const last=a=>{const x=a[a.length-1];return x?`${x.d} ${x.t||''}`:'—'};
+ const q=await ask({title:'雲端已經有進度',html:`<p>這台裝置和雲端各有一份進度，要用哪一份？沒選的那份會被蓋掉。</p>
+  <p class="hint">雲端：${r.n} 筆紀錄，最後一筆 ${esc(last(r.o.log))}<br>這台：${localN} 筆紀錄，最後一筆 ${esc(last(S.log))}</p>`,
+  btns:[{t:'用雲端的進度',v:1,c:'pri'},{t:'用這台的進度',v:2}],grid:2});
+ if(q.v===2){SY.logJ=r.logJ.slice();SY.rev=Math.max(SY.rev,r.rev)+1;lsSet(KEY+'.rev',SY.rev);SY.ready=true;syncPush();toast('已改用這台的進度，雲端也更新了。')}
+ else{syncApply(r,true);SY.ready=true;setSt('ok');toast('已載入雲端的進度。')}
+}
+async function syncInit(){
+ if(!window.claude||typeof window.claude.use!=='function')return;
+ let db=null;try{db=await window.claude.use('db')}catch(e){db=null}
+ if(!db)return;
+ SY.db=db;SY.on=true;setSt('wait');
+ let first=true;
+ const tm=setTimeout(()=>{if(first)setSt('wait')},10000);
+ try{
+  db.collection('game').onSnapshot(snap=>{
+   if(snap.metadata.fromCache)return;
+   const r=syncRemote(snap);
+   if(first){first=false;clearTimeout(tm);syncFirst(r);return}
+   if(!SY.ready||!r)return;
+   if(r.dev!==SY.dev&&r.rev>SY.rev){SY.pend=r;syncTry()}
+  },e=>{clearTimeout(tm);setSt('err')});
+ }catch(e){setSt('err')}
+}
+window.addEventListener('pagehide',()=>{if(SY.dirty){clearTimeout(SY.t);syncPush()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&SY.dirty){clearTimeout(SY.t);syncPush()}});
+setTimeout(syncInit,0);
+
 let uid=0;
 function mk(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 function fld(label,inp,inl){const l=mk('label','fld'+(inl?' inl':''));inp.id=inp.id||('f'+(uid++));l.htmlFor=inp.id;const s=mk('span',null,label);if(inl)l.append(inp,s);else l.append(s,inp);return l}
