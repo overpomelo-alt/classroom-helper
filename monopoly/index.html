@@ -382,6 +382,19 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 #mGo.neg:disabled{opacity:.5}
 @media (orientation:portrait){.dgrid{grid-template-columns:repeat(2,1fr)}.dgrid .dbtn{font-size:14px;padding:0 10px}}
 .syncst{margin:6px 0 0;font-size:14px}
+.cusbar{display:grid;grid-template-columns:1.1fr .7fr 2fr auto auto;gap:8px;align-items:center;background:var(--fill);border-radius:16px;padding:10px}
+.cusbar.two{grid-template-columns:.7fr 2fr}
+.cusbar .inp{margin:0;min-width:0}
+.cusbar .btn{margin:0;min-height:44px;padding:0 18px}
+.opts .mnum{margin:0;flex:1 1 140px;width:auto}
+.mggrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0;touch-action:manipulation;user-select:none}
+.mggrid button{min-height:68px;border:0;border-radius:14px;background:var(--fill);font-size:38px;line-height:1;color:var(--amber2);font-weight:900}
+.mgrow{display:flex;justify-content:space-between;font-weight:800;font-size:18px;margin:8px 2px}
+.mgrow b{font-size:1.3em;font-variant-numeric:tabular-nums}
+.mgnum{letter-spacing:.12em}
+.mgres{font-weight:900;font-size:1.1em;min-height:1.4em;margin:8px 0 0}
+.mgres.ok{color:var(--green)}.mgres.no{color:var(--terra)}
+@media (orientation:portrait){.cusbar{grid-template-columns:1fr 1fr}.cusbar #cWhy{grid-column:1/-1}.cusbar.two{grid-template-columns:1fr 1fr}.mggrid button{min-height:58px}}
 </style>
 </head>
 <body class="v-map">
@@ -421,7 +434,7 @@ const TYPE={
  F:{n:'命運',g:'命',d:c=>`抽一張命運卡：可能是任務（成功得 ${c.taskReward} 元），也可能是小意外要扣錢。`},
  Q:{n:'小學堂',g:'題',d:c=>`回答一個題目，答對前進 ${c.adv} 格，答錯原地不動。`},
  D:{n:'擂台',g:'擂',d:c=>`選一位同學比賽，贏的人前進 ${c.adv} 格，輸的人原地不動。`},
- M:{n:'遊戲場',g:'玩',d:c=>`玩一個 30 秒小遊戲，過關前進 ${c.adv} 格。`},
+ M:{n:'遊戲場',g:'玩',d:c=>`玩一個小遊戲（30 秒身體挑戰，或在電腦上玩），過關前進 ${c.adv} 格。`},
  Y:{n:'神秘山洞',g:'秘',d:()=>'山洞裡的東西，老師會不定時更換。'},
  P:{n:'寶石',g:'寶',d:()=>'拿到一顆還沒有的寶石（紅、橙、黃、綠、藍），五顆集齊換一個大獎。'},
  B:{n:'雜貨店',g:'店',d:()=>'可以用錢買道具，每個人最多帶 3 張。'},
@@ -431,7 +444,7 @@ const TYPE={
  X:{n:'去靜心小屋',g:'去',d:()=>'直接移動到靜心小屋，停一回合。'},
  K:{n:'好運神',g:'神',d:()=>'一位好神來幫你：財神、福神、天使或土地公。'},
  U:{n:'雙骰坡',g:'骰',d:()=>'下一次擲兩顆骰子。'},
- N:{n:'小豬銀行',g:'銀',d:c=>`可以把錢存進來。每輪結算時，存款多 ${c.bankRate}%。`},
+ N:{n:'小豬銀行',g:'銀',d:c=>`可以把錢存進來。每經過校門一次，存款多 ${c.bankRate}%。`},
  W:{n:'許願樹',g:'願',d:()=>'寫一個願望放進許願箱，期末老師會抽一張。'}
 };
 const IT={
@@ -442,6 +455,9 @@ const IT={
 };
 const GODS={wealth:{n:'財神',d:'下一次得到的錢加倍'},luck:{n:'福神',d:'下一塊地免費買'},angel:{n:'天使',d:'自己的一塊地免費蓋一層（按「土地」使用）'},earth:{n:'土地公',d:'下一次經過校門，領的錢加倍'}};
 const KINDS={gem:'送一顆還沒有的寶石',coupon:'實體獎勵（存成獎勵券）',money:'得到錢（填幾元）',fine:'扣錢（填幾元）',roll:'再擲一次',move:'前進幾格（填格數）',item:'送一張隨機道具',cmoney:'挑戰：成功後得到錢（填幾元）',croll:'挑戰：成功後再擲一次',cstep:'挑戰：成功後下次多走幾格'};
+const MINI_NEW=['30 秒內做 15 下開合跳','頭頂一本課本，走到教室後面再走回來，書不能掉','30 秒內把 3 個紙團丟進回收桶（站在線後面）','和老師玩「老師說」，30 秒內都沒做錯動作','30 秒內唸三遍「吃葡萄不吐葡萄皮」，不能吃螺絲','30 秒內用一隻手把 5 枝筆一枝一枝立起來排好'];
+const MINI_PC=[{t:'秒錶挑戰：心裡數 10 秒再按停，越準越好',k:'stop'},{t:'眼明手快：15 秒內點到 10 顆星星',k:'tap'},{t:'記憶大考驗：看 3 秒，把 6 個數字記下來',k:'memo'}];
+const SG={stop:'秒錶挑戰',tap:'眼明手快',memo:'記憶大考驗'};
 const FKINDS={task:'任務（成功得錢，沒成功沒事）',fine:'小意外（扣錢，填幾元）',jail:'去靜心小屋（停一回合）'};
 
 const $=s=>document.querySelector(s);
@@ -461,12 +477,12 @@ function fresh(){
  const X=(t,n)=>({t,k:'fine',n,on:true});
  const Q=(s,type,q,a,opts)=>({s,type,q,a,opts:opts||[],on:true});
  return {v:2,sel:0,
-  cfg:{threshold:20,startMoney:1000,salary:200,landPrice:200,housePrice:100,maxHouse:3,toll:true,tollBase:50,tollHouse:50,dailyLimit:5,taskReward:100,classReward:100,adv:2,bankRate:10,maxItems:3,roundDays:10,winRolls:1,
+  cfg:{threshold:20,startMoney:2000,salary:200,landPrice:200,housePrice:100,maxHouse:3,toll:true,tollBase:50,tollHouse:50,dailyLimit:5,taskReward:100,classReward:100,adv:2,bankRate:10,maxItems:3,
        bigPrize:'當天不用寫功課',
        ded:[{n:'上課分心',s:'分心',p:1},{n:'午休沒有準時睡覺',s:'午休',p:1},{n:'上課上廁所',s:'上廁所',p:1},{n:'坐姿不端正',s:'坐姿',p:1},{n:'上課沒舉手發言',s:'沒舉手',p:1},{n:'上課隨意走動',s:'走動',p:1},{n:'位置髒亂',s:'位置髒亂',p:1},{n:'聯絡簿沒寫',s:'聯絡簿',p:5},{n:'沒寫完功課',s:'功課',p:10}],
        price:{double:100,reroll:100,share:100,coop:100,remote:200,build:200,angel:200,tele:400,shield:400},
        sound:true,news:'',newsDouble:false,pw:''},
-  players:[0,1,2,3,4].map(i=>({name:'同學'+(i+1),pos:0,pts:0,money:1000,rolls:0,laps:0,items:[],gems:[],bank:0,jail:false,god:null,dbl:false,remote:false,bonus:0,coupons:[],pend:[],dd:{d:'',a:0}})),
+  players:[0,1,2,3,4].map(i=>({name:'同學'+(i+1),pos:0,pts:0,money:2000,rolls:0,laps:0,items:[],gems:[],bank:0,jail:false,god:null,dbl:false,remote:false,bonus:0,coupons:[],pend:[],dd:{d:'',a:0}})),
   lands:{},
   landNames:['操場','單槓草地','公車站','同學巷','動物之家','甜柿果園','便利商店','泰雅文物館','環山二巷','水果賣場','獵人步道','吊橋頭'],
   chance:[C('再擲一次！','roll',1),C('順風前進 3 格','move',3),C('主動幫同學撿起掉落的東西，得到 100 元','money',100),C('下課有把椅子靠好，得到 50 元','money',50),C('在山上撿到寶物，得到 150 元','money',150),C('雜貨店老闆送你一張道具','item'),
@@ -475,7 +491,7 @@ function fresh(){
   fate:[F('罰球投進 5 顆'),F('跑操場兩圈'),F('跳繩連續 30 下'),F('跟老師投籃 PK'),
         F('幫值日生一天'),F('幫老師發本子一天'),F('整理教室櫃子'),F('擦黑板一天'),F('對全班說一個笑話'),F('模仿一種動物讓全班猜'),F('30 秒不笑挑戰，全班可以逗你'),
         X('在走廊跑步，扣 100 元',100),X('忘記帶聯絡簿，扣 50 元',50),X('上課偷講話被提醒，扣 100 元',100),X('午休一直動來動去，扣 50 元',50),X('東西用完沒有收好，扣 50 元',50)],
-  mini:['30 秒內跳繩 20 下','單腳站 30 秒不倒','30 秒內拍球 30 下不掉球','跟老師猜拳，30 秒內贏兩次','30 秒內說出 8 種山上的動物或植物','閉著眼睛單腳站 15 秒'].map(t=>({t,on:true})),
+  mini:['30 秒內跳繩 20 下','單腳站 30 秒不倒','30 秒內拍球 30 下不掉球','跟老師猜拳，30 秒內贏兩次','30 秒內說出 8 種山上的動物或植物','閉著眼睛單腳站 15 秒'].concat(MINI_NEW).map(t=>({t,on:true})).concat(MINI_PC.map(x=>Object.assign({on:true},x))),
   classCh:['下一節課全班安靜上課，沒有人被提醒','今天午休全班都趴好，沒有人出聲','下一節課全班坐姿端正','今天打掃時間全班 10 分鐘內完成','放學前全班把座位和地板整理乾淨'].map(t=>({t,on:true})),
   mystery:[C('山洞裡有禮物：得到 150 元','money',150),C('一陣幸運風：前進 4 格','move',4),C('山洞深處發現寶石：得到一顆還沒有的寶石','gem',1)],
   quiz:[
@@ -489,7 +505,7 @@ function fresh(){
    Q('國語','mc','「因為下大雨，（　）運動會延期了。」括號裡要填什麼？','所以',['但是','所以','可是','雖然']),Q('國語','fill','成語「畫蛇添（　）」，括號裡是什麼字？','足'),
    Q('國語','mc','「晴」的部首是什麼？','日',['日','青','月','目']),Q('國語','mc','哪一個量詞用對了？','一本書',['一隻書','一本書','一條書','一張書']),
    Q('國語','mc','「小草在風中點頭。」用了哪一種修辭？','擬人',['譬喻','擬人','誇飾','設問']),Q('國語','fill','成語「守株待（　）」，括號裡是什麼字？','兔')],
-  qUsed:[],wishes:[],classPend:[],log:[],cv:11,round:1,roundStart:today(),roundBase:[1000,1000,1000,1000,1000],rounds:[]};
+  qUsed:[],wishes:[],classPend:[],log:[],cv:12,round:1,roundStart:today(),roundBase:[2000,2000,2000,2000,2000],rounds:[]};
 }
 function normalize(o){
  const f=fresh();
@@ -510,9 +526,15 @@ function normalize(o){
  o.sel=Math.min(4,Math.max(0,+o.sel||0));
  if(!o.cfg.bigPrize||/待確認/.test(o.cfg.bigPrize))o.cfg.bigPrize=f.cfg.bigPrize;
  if(!(o.cv>=11)){['chance','fate','mini','classCh','mystery'].forEach(k=>o[k]=f[k]);o.cv=11}
+ if(!(o.cv>=12)){
+  /* 版本 12：基礎錢 1000 → 2000，每人補發差額；加新的小遊戲（老師改過的小遊戲都保留） */
+  if(o.cfg.startMoney===1000){o.cfg.startMoney=2000;const d=today(),t=clock();o.players.forEach((p,i)=>{p.money+=1000;o.log.push({d,t,who:i,k:'earn',a:1000,w:'基礎錢加到 2000 元，補發 1000 元',u:'元'})})}
+  const have=new Set(o.mini.map(x=>x&&x.t));f.mini.forEach(x=>{if(!have.has(x.t))o.mini.push(x)});
+  o.cv=12}
+ o.mini=o.mini.filter(x=>x&&typeof x==='object').map(x=>{if(x.k&&!SG[x.k])delete x.k;return x});
  if(!Array.isArray(o.cfg.ded)||!o.cfg.ded.length)o.cfg.ded=f.cfg.ded;
  o.cfg.ded=o.cfg.ded.filter(d=>d&&typeof d==='object').map(d=>({n:String(d.n||'').slice(0,12),s:String(d.s||'').slice(0,5),p:Math.max(0,Math.min(50,Math.round(+d.p)||0))}));
- ['rainy','pwSkip','fragNeed','dNoise','dNap','dPosture'].forEach(k=>delete o.cfg[k]);
+ ['rainy','pwSkip','fragNeed','dNoise','dNap','dPosture','roundDays','winRolls'].forEach(k=>delete o.cfg[k]);
  if(!(o.round>=1))o.round=1;o.round=Math.round(o.round);
  if(typeof o.roundStart!=='string'||!/^\d{4}-\d\d-\d\d$/.test(o.roundStart))o.roundStart=today();
  if(!Array.isArray(o.rounds))o.rounds=[];
@@ -588,6 +610,7 @@ function passStart(p){
  p.laps++;let b=S.cfg.salary,note='';
  if(p.god&&p.god.k==='earth'){b*=2;p.god=null;note='（土地公加倍）'}
  const g=earn(p,b,'經過校門'+note);
+ if(p.bank>0)p.bank=Math.ceil(p.bank*(1+S.cfg.bankRate/100));
  msg=`${p.name} 經過校門，領 ${g} 元！`;toast(msg,1600);sfx('good');
 }
 async function moveSteps(p,n){
@@ -745,7 +768,7 @@ async function doQuiz(p,depth){
 }
 async function doDuel(p,depth){
  const oi=await pickPlayer(`擂台｜${esc(p.name)} 要找誰比賽？`,idx(p),false),o=S.players[oi];
- const how=pick(['猜拳三戰兩勝','各投 3 球，比誰進得多','比誰單腳站得久','比誰 10 秒內拍手最多下']);
+ const how=pick(['猜拳三戰兩勝','各投 3 球，比誰進得多','比誰單腳站得久','比誰 10 秒內拍手最多下','各丟 3 個紙團進回收桶，比誰進得多','比誰先背完九九乘法的 7 那一排','比誰 20 秒內跳繩比較多下','比誰頭頂課本走得比較遠，書不能掉']);
  const r=await ask({title:'擂台',html:`<div class="cardtxt">${esc(p.name)}　VS　${esc(o.name)}</div>比賽方式：<b>${how}</b><p class="hint">贏的人前進 ${S.cfg.adv} 格，輸的人原地不動。</p>`,btns:[{t:`${esc(p.name)} 贏`,v:0,c:'pri'},{t:`${esc(o.name)} 贏`,v:1,c:'pri'},{t:'平手，都不動',v:2}]});
  if(r===0){log(p,'duel',0,'擂台贏了 '+o.name);await advance(p,S.cfg.adv,depth)}
  else if(r===1){log(o,'duel',0,'擂台贏了 '+p.name);await moveSteps(o,S.cfg.adv);await info('擂台',`${esc(o.name)} 贏了，前進 ${S.cfg.adv} 格，停在「${esc(sqName(o.pos))}」。`)}
@@ -753,12 +776,46 @@ async function doDuel(p,depth){
 async function doMini(p,depth){
  const cs=S.mini.filter(x=>x.on&&x.t);if(!cs.length){await info('遊戲場','小遊戲目前是空的，休息一下。');return}
  const g=pick(cs);let iv=0;
+ if(g.k&&SG[g.k]){const ok=await screenGame(g,p);
+  if(ok){log(p,'mini',0,'小遊戲過關：'+SG[g.k]);await advance(p,S.cfg.adv,depth)}else log(p,'mini',0,'小遊戲沒過關：'+SG[g.k]);
+  return}
  const r=await ask({title:`遊戲場｜${esc(p.name)}`,html:`<div class="cardtxt">${esc(g.t)}</div><div class="timer" id="tm">30</div><button type="button" class="btn" id="tmGo" style="width:100%">開始倒數 30 秒</button><p class="hint">過關前進 ${S.cfg.adv} 格。</p>`,
   btns:[{t:'過關',v:1,c:'pri'},{t:'沒過關（沒有處罰）',v:0}],
   after:ov=>{const tm=ov.querySelector('#tm'),go=ov.querySelector('#tmGo');go.onclick=()=>{clearInterval(iv);let s=30;tm.textContent=s;go.textContent='重新倒數';iv=setInterval(()=>{if(!document.body.contains(tm)){clearInterval(iv);return}s--;tm.textContent=Math.max(0,s);if(s<=0){clearInterval(iv);tm.textContent='時間到';sfx('bad')}},1000)}}});
  clearInterval(iv);
  if(r){log(p,'mini',0,'小遊戲過關');sfx('good');await advance(p,S.cfg.adv,depth)}else log(p,'mini',0,'小遊戲沒過關');
 }
+/* 電腦上玩的小遊戲：電腦自己判定過關，老師不用看 */
+function screenGame(g,p){
+ let res=false,iv=0,to=0;const k=g.k,adv=S.cfg.adv;
+ const area={
+  stop:`<div class="timer" id="mgT">0.0</div><p class="hint">按「開始」後碼錶會跑，3 秒後數字會藏起來。心裡數到 10 秒按「停！」，差 0.5 秒以內就過關。</p>`,
+  tap:`<div class="mgrow"><span>剩 <b id="mgT">15</b> 秒</span><span>點到 <b id="mgN">0</b>／10 顆</span></div><div class="mggrid" id="mgG">${Array.from({length:12},(_,i)=>`<button type="button" data-c="${i}" aria-label="格子 ${i+1}"></button>`).join('')}</div><p class="hint">按「開始」後，星星會出現在格子裡，點到就會換位置。15 秒內點到 10 顆就過關。</p>`,
+  memo:`<div class="timer mgnum" id="mgT">？？？？？？</div><input class="inp" id="mgIn" type="text" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="數字藏起來後，在這裡打出來" disabled><p class="hint">按「開始」後會出現 6 個數字，3 秒後藏起來。照順序全部打對就過關。</p>`}[k];
+ return ask({title:`遊戲場｜${esc(p.name)}`,html:`<div class="cardtxt">${esc(g.t)}</div>${area}<button type="button" class="btn" id="mgGo" style="width:100%">開始</button><p class="mgres" id="mgR" role="status"></p><p class="hint">過關前進 ${adv} 格。</p>`,
+  btns:[{t:'繼續',v:1,c:'pri',dis:true},{t:'不玩了（沒過關，沒有處罰）',v:0}],
+  after:ov=>{
+   const q=s=>ov.querySelector(s),go=q('#mgGo'),T=q('#mgT'),R=q('#mgR'),cont=q('button[data-v="0"]');let fin=false;
+   const alive=()=>{if(document.body.contains(ov))return true;clearInterval(iv);clearTimeout(to);return false};
+   const done=(ok,txt)=>{if(fin)return;fin=true;res=ok;clearInterval(iv);clearTimeout(to);go.disabled=true;R.textContent=txt;R.className='mgres '+(ok?'ok':'no');cont.disabled=false;sfx(ok?'good':'bad')};
+   if(k==='stop'){let st=0;
+    go.onclick=()=>{
+     if(!st){st=performance.now();go.textContent='停！';go.classList.add('pri');
+      iv=setInterval(()=>{if(!alive())return;const e=(performance.now()-st)/1000;T.textContent=e<3?e.toFixed(1):'？？.？';if(e>20){T.textContent='20 秒';done(false,'超過 20 秒了，可惜！')}},50);return}
+     const e=(performance.now()-st)/1000,d=Math.abs(e-10);T.textContent=e.toFixed(2)+' 秒';
+     done(d<=0.5,d<=0.5?`過關！停在 ${e.toFixed(2)} 秒。`:`停在 ${e.toFixed(2)} 秒，差了 ${d.toFixed(2)} 秒，可惜！`)}}
+   else if(k==='tap'){let n=0,left=15,cur=-1,on=false;const cells=[...ov.querySelectorAll('#mgG button')];
+    const put=()=>{let j;do{j=Math.floor(Math.random()*cells.length)}while(j===cur);if(cur>=0)cells[cur].textContent='';cur=j;cells[j].textContent='★'};
+    go.onclick=()=>{if(on)return;on=true;go.disabled=true;go.textContent='開始了！';put();
+     iv=setInterval(()=>{if(!alive())return;left--;T.textContent=Math.max(0,left);if(left<=0){if(cur>=0)cells[cur].textContent='';done(n>=10,n>=10?'過關！':`時間到，點到 ${n} 顆，差一點！`)}},1000)};
+    q('#mgG').onpointerdown=e=>{const b=e.target.closest('[data-c]');if(!b||!on||fin)return;e.preventDefault();
+     if(+b.dataset.c===cur){n++;q('#mgN').textContent=n;sfx('step');if(n>=10){cells[cur].textContent='';done(true,`過關！用了 ${15-left} 秒。`)}else put()}}}
+   else if(k==='memo'){const inp=q('#mgIn');let num='';
+    const check=()=>{if(fin||inp.disabled)return;const a=norm(inp.value);inp.disabled=true;T.textContent=num;done(a===num,a===num?'全對，過關！':`正確答案是 ${num}，可惜！`)};
+    inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();check()}};
+    go.onclick=()=>{if(num){check();return}go.disabled=true;num=Array.from({length:6},()=>Math.floor(Math.random()*10)).join('');T.textContent=num;
+     to=setTimeout(()=>{if(!alive())return;T.textContent='？？？？？？';inp.disabled=false;inp.focus();go.disabled=false;go.textContent='確認答案'},3000)}}
+  }}).then(v=>{clearInterval(iv);clearTimeout(to);return v===1&&res})}
 async function shop(p){
  const c=S.cfg;
  for(;;){
@@ -775,7 +832,7 @@ async function bank(p,canDep){
   const btns=[];
   if(canDep){btns.push({t:'存 100 元',v:100,dis:p.money<100},{t:'存 500 元',v:500,dis:p.money<500},{t:'全部存進去',v:p.money,dis:p.money<1})}
   btns.push({t:'領 100 元',v:-100,dis:p.bank<100},{t:'領 500 元',v:-500,dis:p.bank<500},{t:'全部領出來',v:-p.bank,dis:p.bank<1},{t:'離開',v:0,c:'pri'});
-  const r=await ask({title:`小豬銀行｜${esc(p.name)}`,html:`手上 <b>${p.money}</b> 元，存款 <b>${p.bank}</b> 元。<p class="hint">每輪結算時，存款多 ${S.cfg.bankRate}%（無條件進位）。存款不會被過路費和命運扣到。${canDep?'':'只有走到小豬銀行才能存，領出來隨時都可以。'}</p>`,grid:canDep?3:2,btns});
+  const r=await ask({title:`小豬銀行｜${esc(p.name)}`,html:`手上 <b>${p.money}</b> 元，存款 <b>${p.bank}</b> 元。<p class="hint">每經過校門一次，存款多 ${S.cfg.bankRate}%（無條件進位）。存款不會被過路費和命運扣到。${canDep?'':'只有走到小豬銀行才能存，領出來隨時都可以。'}</p>`,grid:canDep?3:2,btns});
   if(!r)return;
   if(r>0){const a=Math.min(r,p.money);p.money-=a;p.bank+=a;log(p,'bank',-a,'存進小豬銀行')}
   else{const a=Math.min(-r,p.bank);p.bank-=a;p.money+=a;log(p,'bank',a,'從小豬銀行領出')}
@@ -892,8 +949,8 @@ function setView(v){clearTimeout(mapT);if(view!==v){view=v;g3('view',v)}renderHu
 /* 排行：mode='tot' 總資產（現金＋存款＋土地房屋），'cash' 只看現金；同分就並列 */
 function rankData(mode){const c=S.cfg,R=S.players.map((p,i)=>{const ls=LANDS.filter(k=>S.lands[k]&&S.lands[k].o===i),hs=ls.reduce((s,k)=>s+S.lands[k].h,0),prop=ls.length*c.landPrice+hs*c.housePrice,tot=p.money+p.bank+prop;return {i,p,ls:ls.length,hs,prop,tot,val:mode==='cash'?p.money:mode==='round'?tot-(S.roundBase[i]||0):tot}}).sort((a,b)=>b.val-a.val||a.i-b.i);
  R.forEach(r=>{r.rk=1+R.filter(q=>q.val>r.val).length;r.tie=R.filter(q=>q.val===r.val).length>1});return R}
-function rankList(){const I=inis();return rankData('round').map(r=>`<div class="rk"><span class="no${r.rk===1?' n1':''}">${r.rk}</span>${av(r.i,I)}<span class="nm">${esc(r.p.name)}</span><span class="mo gain${r.val<0?' neg':''}">${r.val<0?'−':'+'}${Math.abs(r.val)}</span></div>`).join('')}
-const rankTitle=()=>`第 ${S.round} 輪排行<small>多賺多少</small>`;
+function rankList(){const I=inis();return rankData('tot').map(r=>`<div class="rk"><span class="no${r.rk===1?' n1':''}">${r.rk}</span>${av(r.i,I)}<span class="nm">${esc(r.p.name)}</span><span class="mo">${r.val}</span></div>`).join('')}
+const rankTitle=()=>`資產排行<small>總資產</small>`;
 /* 五色寶石 */
 const GEMS=[['r','紅','#e5533a'],['o','橙','#f08a24'],['y','黃','#e6b800'],['g','綠','#3bb273'],['b','藍','#3d8fe0']];
 const gemSvg=(c,on)=>`<svg class="gem" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 19 2 8l4-6h8l4 6z" fill="${on?c:'none'}" stroke="${on?c:'#c9c2b0'}" stroke-width="1.6" stroke-linejoin="round"/>${on?'<path d="M6 2l2 6h4l2-6M2 8h16" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.2"/>':''}</svg>`;
@@ -1008,93 +1065,86 @@ function logEv(e,lf){const b=e.target.closest('[data-lk]');if(b){lf.k=b.dataset.
 
 function dedList(){return S.cfg.ded.filter(d=>d&&d.n&&d.p>0)}
 function teachPage(tab0){
- let tab=tab0||'add',mn=2,mwhy='',mcus='',sure=0,mm='plus',md=-1;const msel=new Set(),lf={k:'all',w:-2},c=S.cfg;
+ let tab=tab0||'add',mn=2,mwhy='',mcus='',mm='plus',md=-1,mcn='',mdn='',mdw='',cWho=0,cN='',cWhy='';const msel=new Set(),lf={k:'all',w:-2},c=S.cfg;
+ const v100=s=>{s=String(s).replace(/[０-９]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0xFEE0)).trim();const v=Math.round(+s);return s!==''&&v>=1&&v<=100?v:0};
+ const plusN=()=>mcn!==''?v100(mcn):mn,cusDN=()=>v100(mdn);
+ const goSt=()=>{if(!msel.size)return {ok:0,t:'先選同學'};const k=msel.size;
+  if(mm==='plus'){const n=plusN();return n?{ok:1,t:`替 ${k} 人各加 ${n} 分`}:{ok:0,t:'請打 1～100 的分數'}}
+  if(md===-2){const n=cusDN();return n?{ok:1,t:`${esc(mdw.trim()||'老師扣分')}：替 ${k} 人各扣 ${n} 分`}:{ok:0,t:'請打 1～100 的分數'}}
+  const dx=dedList()[md];return dx?{ok:1,t:`${esc(dx.n)}：替 ${k} 人各扣 ${dx.p} 分`}:{ok:0,t:'先選扣分原因'}};
  const ov=openPage('老師管理',body=>{
-  const draw=()=>{const I=inis(),D=dedList();let h=segH('tab',[['add','加扣分'],['multi',PORT()?'多人':'多人加扣分'],['log','紀錄'],['round','本輪結算']],tab);
+  const draw=()=>{const I=inis(),D=dedList();let h=segH('tab',[['add','加扣分'],['multi',PORT()?'多人':'多人加扣分'],['log','紀錄']],tab);
    if(tab==='add'){
     h+=S.players.map((p,i)=>{const d=dayDed(p);
      return `<div class="rowc trow" style="--pc:${COL[i]}">${av(i,I)}<div class="ti2"><b>${esc(p.name)}</b><i class="star">★</i> <b>${p.pts}</b> 分<span class="sp">|</span>可擲 ${canOf(p)} 次<span class="sp">|</span><span class="${d>=c.dailyLimit?'am neg':''}">今日扣分 ${d}／${c.dailyLimit}</span></div>
       <div class="tb"><button type="button" class="btn pos" data-t="${i}" data-n="1">＋1</button><button type="button" class="btn pos" data-t="${i}" data-n="2">＋2</button><button type="button" class="btn pos" data-t="${i}" data-n="5">＋5</button>${D.map((x,j)=>`<button type="button" class="btn neg" data-t="${i}" data-d="${j}" title="${esc(x.n)}">${esc(x.s||x.n)} −${x.p}</button>`).join('')}</div></div>`}).join('');
-    h+=`<p class="hint">扣分：${D.map(x=>`${esc(x.s||x.n)}＝${esc(x.n)}`).join('、')}。項目可以在「設定 → 進階設定 → 扣分項目」改。</p>`;
+    h+=`<div class="lbl">直接輸入分數<small>選同學、打分數，再按加分或扣分</small></div>
+     <div class="cusbar"><select class="inp" id="cWho" aria-label="哪一位同學">${S.players.map((p,i)=>`<option value="${i}"${cWho===i?' selected':''}>${esc(p.name)}</option>`).join('')}</select><input class="inp" id="cN" type="number" inputmode="numeric" min="1" max="100" placeholder="幾分" aria-label="幾分" value="${esc(cN)}"><input class="inp" id="cWhy" maxlength="20" placeholder="原因（選填，例如：秩序）" aria-label="原因" value="${esc(cWhy)}"><button type="button" class="btn pos" data-cus="1">加分</button><button type="button" class="btn neg" data-cus="-1">扣分</button></div>`;
+    h+=`<p class="hint">扣分：${D.map(x=>`${esc(x.s||x.n)}＝${esc(x.n)}`).join('、')}。項目可以在「設定 → 進階設定 → 扣分項目」改。直接輸入的扣分也會算進今日扣分。</p>`;
     const l=S.log[S.log.length-1];
     h+=`<div class="lastbar"><span>${l?`最近操作：${l.who>=0?esc(S.players[l.who].name):'全班'} ${l.a?(l.a>0?'+':'−')+Math.abs(l.a)+' '+(l.u||'元'):''}　${esc(l.w)}`:'還沒有操作'}</span><button type="button" id="tUndo">復原</button></div>`;
    }else if(tab==='multi'){
-    const plus=mm==='plus',dx=D[md];
+    const plus=mm==='plus',gs=goSt();
     h+=`<div class="lbl">選擇同學<button type="button" data-all>${msel.size===S.players.length?'全部取消':'全選'}</button></div>
      <div class="picks">${S.players.map((p,i)=>`<button type="button" class="pick" data-pick="${i}" aria-pressed="${msel.has(i)}" style="--pc:${COL[i]}">${av(i,I)}${esc(p.name)}</button>`).join('')}</div>
      <div class="opts mm"><button type="button" class="btn" data-mm="plus" aria-pressed="${plus}">加分</button><button type="button" class="btn" data-mm="minus" aria-pressed="${!plus}">扣分</button></div>`;
-    if(plus)h+=`<div class="lbl">每人幾分</div><div class="opts">${[1,2,5].map(n=>`<button type="button" class="btn" data-mn="${n}" aria-pressed="${mn===n}">＋${n}</button>`).join('')}</div>
+    if(plus)h+=`<div class="lbl">每人幾分</div><div class="opts">${[1,2,5].map(n=>`<button type="button" class="btn" data-mn="${n}" aria-pressed="${mcn===''&&mn===n}">＋${n}</button>`).join('')}<input class="inp mnum" id="mnum" type="number" inputmode="numeric" min="1" max="100" placeholder="自己打分數" aria-label="自己打分數" value="${esc(mcn)}"></div>
      <div class="lbl">原因<small>選填</small></div><div class="opts">${['專心聽講','主動幫忙','按時完成','提前拿課本'].map(w=>`<button type="button" class="btn" data-why="${esc(w)}" aria-pressed="${mwhy===w}">${esc(w)}</button>`).join('')}</div>
      <input class="inp" id="mwhy" maxlength="20" placeholder="或自己打原因" value="${esc(mcus)}">`;
-    else h+=`<div class="lbl">扣分原因<small>分數已經定好，按原因就好</small></div><div class="opts dgrid">${D.map((x,j)=>`<button type="button" class="btn dbtn" data-md="${j}" aria-pressed="${md===j}"><span>${esc(x.n)}</span><b>−${x.p}</b></button>`).join('')}</div>`;
-    const ok=msel.size&&(plus||dx);
-    h+=`<button type="button" class="btn ${plus?'pri':'neg'}" id="mGo" style="width:100%;margin-top:16px;min-height:58px;font-size:20px" ${ok?'':'disabled'}>${!msel.size?'先選同學':plus?`替 ${msel.size} 人各加 ${mn} 分`:dx?`${esc(dx.n)}：替 ${msel.size} 人各扣 ${dx.p} 分`:'先選扣分原因'}</button>`;
-   }else if(tab==='round'){
-    const R=rankData('round'),days=roundDays();
-    h+=`<div class="rnd"><b>第 ${S.round} 輪</b><span>從 ${S.roundStart.slice(5).replace('-','/')} 開始・已經玩了 ${days} 天（一輪 ${c.roundDays} 個上學天）</span></div>
-     <p class="hint">結算時會：① 存款加 ${c.bankRate}% 利息 ② 比「這一輪多賺多少」，第 1 名下一輪多擲 ${c.winRolls} 次 ③ 銀行照原價買回所有土地和房子，錢還給格主，地圖清空 ④ 大家回到校門。錢、存款、寶石、獎勵券、道具都保留。</p>
-     <div class="lbl">現在的排名（這一輪多賺多少）</div>
-     ${R.map(r=>`<div class="rowc rk2">${`<span class="no${r.rk===1?' n1':''}">${r.tie?'並列':''}${r.rk}</span>`}${av(r.i,I)}<span class="nm">${esc(r.p.name)}</span><span class="am ${r.val<0?'neg':'pos'}">${r.val<0?'−':'+'}${Math.abs(r.val)} 元</span></div>`).join('')}
-     <button type="button" class="btn pri" id="rGo" style="width:100%;margin-top:16px;min-height:58px;font-size:20px">${sure?'再按一次確定結算第 '+S.round+' 輪':'結算第 '+S.round+' 輪'}</button>
-     ${S.rounds.length?`<div class="lbl">榮譽榜</div>${S.rounds.slice().reverse().map(x=>`<div class="hon">第 ${x.n} 輪（${x.end.slice(5).replace('-','/')}）冠軍：<b>${x.win.map(i=>esc(S.players[i].name)).join('、')}</b>　+${x.gain} 元</div>`).join('')}`:''}`;
+    else h+=`<div class="lbl">扣分原因<small>分數已經定好，按原因就好</small></div><div class="opts dgrid">${D.map((x,j)=>`<button type="button" class="btn dbtn" data-md="${j}" aria-pressed="${md===j}"><span>${esc(x.n)}</span><b>−${x.p}</b></button>`).join('')}</div>
+     <div class="lbl">其他扣分<small>自己打分數和原因</small></div><div class="cusbar two"><input class="inp" id="mdn" type="number" inputmode="numeric" min="1" max="100" placeholder="扣幾分" aria-label="扣幾分" value="${esc(mdn)}"><input class="inp" id="mdw" maxlength="20" placeholder="原因（選填，例如：秩序）" aria-label="扣分原因" value="${esc(mdw)}"></div>`;
+    h+=`<button type="button" class="btn ${plus?'pri':'neg'}" id="mGo" style="width:100%;margin-top:16px;min-height:58px;font-size:20px" ${gs.ok?'':'disabled'}>${gs.t}</button>`;
    }else h+=logH(lf);
    body.innerHTML=h};
-  body.oninput=e=>{if(e.target.id==='mwhy')mcus=e.target.value};
-  body.onchange=e=>{if(logEv(e,lf))draw()};
+  const updGo=()=>{const b=body.querySelector('#mGo');if(!b)return;const s=goSt();b.disabled=!s.ok;b.innerHTML=s.t;
+   body.querySelectorAll('[data-mn]').forEach(x=>x.setAttribute('aria-pressed',String(mcn===''&&mn===+x.dataset.mn)));
+   body.querySelectorAll('[data-md]').forEach(x=>x.setAttribute('aria-pressed',String(md===+x.dataset.md)))};
+  body.oninput=e=>{const id=e.target.id,v=e.target.value;
+   if(id==='mwhy')mcus=v;else if(id==='cN')cN=v;else if(id==='cWhy')cWhy=v;
+   else if(id==='mnum'){mcn=v;updGo()}else if(id==='mdn'){mdn=v;md=v!==''?-2:(md===-2?-1:md);updGo()}else if(id==='mdw'){mdw=v;updGo()}};
+  body.onchange=e=>{if(e.target.id==='cWho'){cWho=+e.target.value;return}if(logEv(e,lf))draw()};
   body.onclick=e=>{
-   const tb=e.target.closest('[data-tab]');if(tb){tab=tb.dataset.tab;sure=0;draw();return}
+   const tb=e.target.closest('[data-tab]');if(tb){tab=tb.dataset.tab;draw();return}
+   const cu=e.target.closest('[data-cus]');if(cu){const n=v100(cN),p=S.players[cWho];if(!n){toast('請先打 1～100 的分數。');return}
+    const why=cWhy.trim();snap();if(cu.dataset.cus==='1'){addPts(p,n,why||'老師加分');sfx('good');toast(`${p.name} 加 ${n} 分`)}else{lose(p,n,why||'老師扣分');sfx('bad');toast(`${p.name} 扣 ${n} 分`)}
+    cN='';cWhy='';save();draw();return}
    if(logEv(e,lf)){draw();return}
    const b=e.target.closest('[data-t]');if(b){const p=S.players[+b.dataset.t];snap();if(b.dataset.n){addPts(p,+b.dataset.n,'老師加分');sfx('good')}else{const x=dedList()[+b.dataset.d];lose(p,x.p,x.n);sfx('bad')}save();draw();return}
    if(e.target.closest('#tUndo')){const u=U.pop();if(!u){toast('沒有可以復原的步驟。');return}const lg=S.log.slice(0,u.n);S=JSON.parse(u.s);S.log=lg;save();draw();return}
    const pk=e.target.closest('[data-pick]');if(pk){const i=+pk.dataset.pick;msel.has(i)?msel.delete(i):msel.add(i);draw();return}
    if(e.target.closest('[data-all]')){if(msel.size===S.players.length)msel.clear();else S.players.forEach((_,i)=>msel.add(i));draw();return}
    const mo=e.target.closest('[data-mm]');if(mo){mm=mo.dataset.mm;draw();return}
-   const md2=e.target.closest('[data-md]');if(md2){md=+md2.dataset.md;draw();return}
-   const m=e.target.closest('[data-mn]');if(m){mn=+m.dataset.mn;draw();return}
+   const md2=e.target.closest('[data-md]');if(md2){md=+md2.dataset.md;mdn='';draw();return}
+   const m=e.target.closest('[data-mn]');if(m){mn=+m.dataset.mn;mcn='';draw();return}
    const w=e.target.closest('[data-why]');if(w){mwhy=mwhy===w.dataset.why?'':w.dataset.why;draw();return}
-   if(e.target.closest('#mGo')&&msel.size){const k=msel.size;if(mm==='plus'){const why=mcus.trim()||mwhy||'老師加分';snap();msel.forEach(i=>addPts(S.players[i],mn,why));sfx('good');toast(`已替 ${k} 人各加 ${mn} 分`)}else{const x=dedList()[md];if(!x)return;snap();msel.forEach(i=>lose(S.players[i],x.p,x.n));sfx('bad');toast(`${x.n}：已替 ${k} 人各扣 ${x.p} 分`)}save();msel.clear();mcus='';mwhy='';md=-1;draw();return}
-   if(e.target.closest('#rGo')){if(!sure){sure=1;draw();setTimeout(()=>{if(sure){sure=0;if(tab==='round'&&document.body.contains(body))draw()}},6000);return}
-    sure=0;const res=settleRound();save();ov.querySelector('[data-close]').click();showSettle(res)}
+   if(e.target.closest('#mGo')&&msel.size){const k=msel.size;
+    if(mm==='plus'){const n=plusN();if(!n)return;const why=mcus.trim()||mwhy||'老師加分';snap();msel.forEach(i=>addPts(S.players[i],n,why));sfx('good');toast(`已替 ${k} 人各加 ${n} 分`)}
+    else if(md===-2){const n=cusDN();if(!n)return;const why=mdw.trim()||'老師扣分';snap();msel.forEach(i=>lose(S.players[i],n,why));sfx('bad');toast(`${why}：已替 ${k} 人各扣 ${n} 分`)}
+    else{const x=dedList()[md];if(!x)return;snap();msel.forEach(i=>lose(S.players[i],x.p,x.n));sfx('bad');toast(`${x.n}：已替 ${k} 人各扣 ${x.p} 分`)}
+    save();msel.clear();mcus='';mwhy='';md=-1;mcn='';mdn='';mdw='';draw();return}
   };
   draw()},'分數換擲骰，金幣另計');
  if(S.cfg.pw){const lk=document.createElement('button');lk.type='button';lk.className='btn lock';lk.textContent='鎖上';lk.onclick=()=>{unlockT=0;ov.querySelector('[data-close]').click();toast('老師管理已經鎖上。')};ov.querySelector('.phead').append(lk)}
 }
-/* 每輪結算：利息 → 比這一輪多賺多少 → 第一名多擲 → 銀行照原價買回土地房子 → 回校門 */
-function roundDays(){return new Set(S.log.filter(l=>l.d>=S.roundStart).map(l=>l.d)).size}
-function settleRound(){
- const c=S.cfg;snap();
- S.players.forEach(p=>{if(p.bank>0){const a=Math.ceil(p.bank*c.bankRate/100);p.bank+=a;log(p,'bank',a,`第 ${S.round} 輪結算：存款利息 ${c.bankRate}%`)}});
- const R=rankData('round'),top=R.filter(r=>r.rk===1);
- top.forEach(r=>{r.p.rolls+=c.winRolls;log(r.p,'win',0,`第 ${S.round} 輪冠軍，下一輪多擲 ${c.winRolls} 次`)});
- Object.keys(S.lands).forEach(k=>{const L=S.lands[k],o=S.players[L.o],v=c.landPrice+L.h*c.housePrice;o.money+=v;log(o,'sell',v,`第 ${S.round} 輪結算：銀行買回「${landName(+k)}」`)});
- S.lands={};S.players.forEach(p=>{p.pos=0});
- const rec={n:S.round,start:S.roundStart,end:today(),win:top.map(r=>r.i),gain:top.length?top[0].val:0,res:R.map(r=>({i:r.i,gain:r.val}))};
- S.rounds.push(rec);S.round++;S.roundStart=today();S.roundBase=S.players.map(p=>p.money+p.bank);
- log(null,'round',0,`第 ${rec.n} 輪結算完成`);
- return rec}
-async function showSettle(rec){
- const I=inis();g3('sync',S,-2);rec.win.forEach(i=>g3('cheer',i));sfx('good');
- await ask({cls:'settle',title:`第 ${rec.n} 輪結算`,html:`<div class="cardtxt">冠軍：${rec.win.map(i=>esc(S.players[i].name)).join('、')}（這一輪多賺 ${rec.gain} 元）</div>${rec.res.map((r,n)=>`<div class="rowc rk2"><span class="no${n===0?' n1':''}">${n+1}</span>${av(r.i,I)}<span class="nm">${esc(S.players[r.i].name)}</span><span class="am ${r.gain<0?'neg':'pos'}">${r.gain<0?'−':'+'}${Math.abs(r.gain)} 元</span></div>`).join('')}<p class="hint">利息已經加進存款，土地和房子已經照原價換成錢，大家回到校門。第 ${S.round} 輪開始！</p>`,btns:[{t:'開始下一輪',v:1,c:'pri'}]});
- render(true)}
 function menuPage(){openPage('選單',(body,close)=>{const n=S.classPend.length;
- body.innerHTML=`<div class="mhead2">${LOGO}<div><b>環山大富翁</b><span>${S.players.length} 位玩家・第 ${S.round} 輪</span></div></div>
+ body.innerHTML=`<div class="mhead2">${LOGO}<div><b>環山大富翁</b><span>${S.players.length} 位玩家</span></div></div>
   ${SY.on?`<p id="syncSt" class="hint syncst">${esc(syncState())}</p>`:''}
   <div class="lbl">遊戲</div><div class="mgrid"><button type="button" class="btn" data-go="class">${ic('G')}全班挑戰${n?`（${n}）`:''}</button><button type="button" class="btn" data-go="rank">${ic('trophy')}排行榜</button><button type="button" class="btn" data-go="tiles">${ic('board')}格子一覽</button><button type="button" class="btn" data-go="log">${ic('note')}紀錄</button></div>
-  <div class="lbl">老師工具<small>要輸入密碼</small></div><div class="mlist"><button type="button" class="btn" data-go="teach">加扣分</button><button type="button" class="btn" data-go="round">本輪結算</button><button type="button" class="btn" data-go="undo">復原上一步</button><button type="button" class="btn" data-go="set">設定</button></div>
+  <div class="lbl">老師工具<small>要輸入密碼</small></div><div class="mlist"><button type="button" class="btn" data-go="teach">加扣分</button><button type="button" class="btn" data-go="undo">復原上一步</button><button type="button" class="btn" data-go="set">設定</button></div>
   <button type="button" class="back" data-go="back">← 回到遊戲</button>`;
  body.onclick=e=>{
   const b=e.target.closest('[data-go]');if(!b)return;const k=b.dataset.go;close();
   if(k==='class')act(teach(classDlg));else if(k==='rank')rankPage();else if(k==='tiles')mapPage();else if(k==='log')logPage();
-  else if(k!=='back')teacherOK().then(ok=>{if(!ok)return;if(k==='teach')teachPage();else if(k==='round')teachPage('round');else if(k==='undo')undo();else setPage()});
+  else if(k!=='back')teacherOK().then(ok=>{if(!ok)return;if(k==='teach')teachPage();else if(k==='undo')undo();else setPage()});
  }})}
-function rankPage(){let mode='round';openPage('資產排行榜',body=>{
+function rankPage(){let mode='tot';openPage('資產排行榜',body=>{
  const draw=()=>{const I=inis(),R=rankData(mode);
-  body.innerHTML=segH('rm',[['round',`第 ${S.round} 輪`],['tot','總資產'],['cash','現金']],mode)
+  body.innerHTML=segH('rm',[['tot','總資產'],['cash','現金']],mode)
    +(mode==='round'?`<p class="hint">比這一輪多賺了多少，結算時第 1 名下一輪多擲 ${S.cfg.winRolls} 次。</p>`:'')
    +R.map(r=>`<details class="rowc rrow"><summary><span class="no">${r.tie?'並列':''}${r.rk}</span>${av(r.i,I)}<span class="nm">${esc(r.p.name)}</span>${mode==='round'?`<span class="mo ${r.val<0?'neg':''}">${r.val<0?'−':'+'}${Math.abs(r.val)}</span>`:coin(r.val)}</summary><div class="rdt"><div class="g3"><div>現金${coin(r.p.money)}</div><div>存款${coin(r.p.bank)}</div><div>土地房屋${coin(r.prop)}</div></div><p>${PINI} 土地 ${r.ls} 塊${r.hs?`、房子 ${r.hs} 層`:''}・總資產 ${r.tot} 元・寶石 ${(r.p.gems||[]).length}／5</p></div></details>`).join('')
    +(S.rounds.length?`<div class="lbl">榮譽榜</div>${S.rounds.slice().reverse().map(x=>`<div class="hon">第 ${x.n} 輪冠軍：<b>${x.win.map(i=>esc(S.players[i].name)).join('、')}</b>　+${x.gain} 元</div>`).join('')}`:'')};
  body.onclick=e=>{const b=e.target.closest('[data-rm]');if(b){mode=b.dataset.rm;draw()}};
- draw()},'每輪比多賺多少；總資產＝現金＋存款＋土地房屋')}
+ draw()},'總資產＝現金＋存款＋土地房屋')}
 function mapPage(){openPage('格子一覽',body=>{
  body.innerHTML='<ol class="lst">'+SEQ.map((t,i)=>{const L=S.lands[i],here=S.players.filter(q=>q.pos===i).map(q=>esc(q.name)).join('、');
   return `<li><b>${ic(t==='L'?'house':TI(t))} ${i+1}. ${esc(sqName(i))}</b>${t==='L'?(L?`　<i class="dot" style="--pc:${COL[L.o]}"></i>格主 ${esc(S.players[L.o].name)}　${L.h} 層${S.cfg.toll?'　過路費 '+tollOf(L)+' 元':''}`:'　還沒有主人'):''}${here?`<br>現在在這裡：${here}`:''}<br><span class="hint">${TYPE[t].d(S.cfg)}</span></li>`}).join('')+'</ol>'})}
@@ -1243,14 +1293,14 @@ function setPage(){openPage('設定',body=>{
  S.players.forEach((p,i)=>{const row=mk('div','row');const g2=mk('div','grid2');g2.append(fld(p.name+' 的分數',numI(p,'pts',0,9999)),fld('免費擲骰次數',numI(p,'rolls',0,99)),fld('錢（元）',numI(p,'money',0,999999)),fld('存款（元）',numI(p,'bank',0,999999)));row.append(g2);d.append(row)});
  listEd(adv,'扣分項目',c.ded,()=>({n:'',s:'',p:1}),it=>[fld('項目名稱',txtI(it,'n',12)),fld('按鈕上的字（短一點）',txtI(it,'s',5)),fld('扣幾分',numI(it,'p',0,50))],'老師管理的扣分按鈕。按鈕上的字最好 2～4 個字。');
  d=sec(adv,'規則數字');
- g=mk('div','grid2');[['threshold','擲一次骰子要幾分',1,999],['dailyLimit','一天扣滿幾分就不能擲骰',1,99],['roundDays','一輪幾個上學天',1,60],['winRolls','每輪冠軍下一輪多擲幾次',0,9],['bankRate','每輪結算存款利息（%）',0,100],['startMoney','重新開始時每人幾元',0,99999],['salary','經過校門 領幾元',0,9999],['landPrice','買土地 幾元',0,9999],['housePrice','蓋一層房子 幾元',0,9999],['tollBase','過路費（只有地）幾元',0,9999],['tollHouse','每多一層房子 多收幾元',0,9999],['taskReward','命運任務成功 得幾元',0,9999],['classReward','全班挑戰成功 每人得幾元',0,9999],['adv','小學堂、擂台、遊戲場 前進幾格',0,12],['maxItems','每人最多帶幾張道具',1,9]].forEach(([k,l,a2,b2])=>g.append(fld(l,numI(c,k,a2,b2))));
+ g=mk('div','grid2');[['threshold','擲一次骰子要幾分',1,999],['dailyLimit','一天扣滿幾分就不能擲骰',1,99],['bankRate','經過校門的存款利息（%）',0,100],['startMoney','重新開始時每人幾元',0,99999],['salary','經過校門 領幾元',0,9999],['landPrice','買土地 幾元',0,9999],['housePrice','蓋一層房子 幾元',0,9999],['tollBase','過路費（只有地）幾元',0,9999],['tollHouse','每多一層房子 多收幾元',0,9999],['taskReward','命運任務成功 得幾元',0,9999],['classReward','全班挑戰成功 每人得幾元',0,9999],['adv','小學堂、擂台、遊戲場 前進幾格',0,12],['maxItems','每人最多帶幾張道具',1,9]].forEach(([k,l,a2,b2])=>g.append(fld(l,numI(c,k,a2,b2))));
  d.append(fld('踩到別人的地要付過路費（關掉的話改成銀行送錢給格主）',chkI(c,'toll'),true),g,fld('五顆寶石換的大獎',txtI(c,'bigPrize',40)));
  d.append(mk('p','hint','道具價格（元）'));g=mk('div','grid2');Object.keys(IT).forEach(k=>g.append(fld(IT[k].n,numI(c.price,k,0,9999))));d.append(g);
  d=sec(adv,'環山的地名（12 塊土地）');
  g=mk('div','grid2');LANDS.forEach((sq,k)=>g.append(fld('第 '+(sq+1)+' 格',txtI(S.landNames,k,8))));d.append(g);
  listEd(adv,'機會卡',S.chance,()=>({t:'',k:'money',n:100,on:true}),cardFields,'都是好事。「實體獎勵」會存成獎勵券；「挑戰」要老師判定成功才給獎。');
  listEd(adv,'命運卡（任務和小意外）',S.fate,()=>({t:'',k:'fine',n:50,on:true}),it=>[fld('啟用',chkI(it,'on'),true),fld('種類',selI(it,'k',FKINDS)),fld('卡片文字',txtI(it,'t',60,true)),fld('小意外扣幾元',numI(it,'n',0,5000))],'任務成功得錢，沒成功沒事；小意外扣遊戲裡的錢。');
- listEd(adv,'小遊戲（30 秒）',S.mini,()=>({t:'',on:true}),it=>[fld('啟用',chkI(it,'on'),true),fld('小遊戲內容',txtI(it,'t',60,true))]);
+ listEd(adv,'小遊戲',S.mini,()=>({t:'',on:true}),it=>(it.k&&SG[it.k]?[mk('p','hint','電腦小遊戲：在畫面上玩，電腦自己判定過關。')]:[]).concat([fld('啟用',chkI(it,'on'),true),fld('小遊戲內容',txtI(it,'t',60,true))]),'沒有標「電腦小遊戲」的，是 30 秒的身體小遊戲，由老師判定。');
  listEd(adv,'全班挑戰',S.classCh,()=>({t:'',on:true}),it=>[fld('啟用',chkI(it,'on'),true),fld('挑戰內容',txtI(it,'t',60,true))]);
  listEd(adv,'神秘山洞（3 格）',S.mystery,null,(it,i)=>[mk('p','hint','第 '+(MYST[i]+1)+' 格的山洞')].concat(cardFields(it)),'三個山洞各有一個內容。',true);
  listEd(adv,'題庫',S.quiz,()=>({s:'數學',type:'mc',q:'',a:'',opts:['','','',''],on:true}),it=>{
