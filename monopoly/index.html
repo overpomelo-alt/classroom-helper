@@ -455,7 +455,8 @@ const IT={
 };
 const GODS={wealth:{n:'財神',d:'下一次得到的錢加倍'},luck:{n:'福神',d:'下一塊地免費買'},angel:{n:'天使',d:'自己的一塊地免費蓋一層（按「土地」使用）'},earth:{n:'土地公',d:'下一次經過校門，領的錢加倍'}};
 const KINDS={gem:'送一顆還沒有的寶石',coupon:'實體獎勵（存成獎勵券）',money:'得到錢（填幾元）',fine:'扣錢（填幾元）',roll:'再擲一次',move:'前進幾格（填格數）',item:'送一張隨機道具',cmoney:'挑戰：成功後得到錢（填幾元）',croll:'挑戰：成功後再擲一次',cstep:'挑戰：成功後下次多走幾格'};
-const MINI_NEW=['30 秒內做 15 下開合跳','頭頂一本課本，走到教室後面再走回來，書不能掉','30 秒內把 3 個紙團丟進回收桶（站在線後面）','和老師玩「老師說」，30 秒內都沒做錯動作','30 秒內唸三遍「吃葡萄不吐葡萄皮」，不能吃螺絲','30 秒內用一隻手把 5 枝筆一枝一枝立起來排好'];
+const MINI_NEW=['30 秒內做 15 下開合跳','頭頂一本課本，走到教室後面再走回來，書不能掉','一隻手把橡皮擦往上拋再接住，30 秒內接到 10 次不掉','比手畫腳：不能說話，30 秒內演 2 個詞，讓同學猜對'];
+const CLASS_SIMON='全班一起玩「老師說」，30 秒內沒有人做錯動作';
 const MINI_PC=[{t:'秒錶挑戰：心裡數 10 秒再按停，越準越好',k:'stop'},{t:'眼明手快：15 秒內點到 10 顆星星',k:'tap'},{t:'記憶大考驗：看 3 秒，把 6 個數字記下來',k:'memo'}];
 const SG={stop:'秒錶挑戰',tap:'眼明手快',memo:'記憶大考驗'};
 const FKINDS={task:'任務（成功得錢，沒成功沒事）',fine:'小意外（扣錢，填幾元）',jail:'去靜心小屋（停一回合）'};
@@ -492,7 +493,7 @@ function fresh(){
         F('幫值日生一天'),F('幫老師發本子一天'),F('整理教室櫃子'),F('擦黑板一天'),F('對全班說一個笑話'),F('模仿一種動物讓全班猜'),F('30 秒不笑挑戰，全班可以逗你'),
         X('在走廊跑步，扣 100 元',100),X('忘記帶聯絡簿，扣 50 元',50),X('上課偷講話被提醒，扣 100 元',100),X('午休一直動來動去，扣 50 元',50),X('東西用完沒有收好，扣 50 元',50)],
   mini:['30 秒內跳繩 20 下','單腳站 30 秒不倒','30 秒內拍球 30 下不掉球','跟老師猜拳，30 秒內贏兩次','30 秒內說出 8 種山上的動物或植物','閉著眼睛單腳站 15 秒'].concat(MINI_NEW).map(t=>({t,on:true})).concat(MINI_PC.map(x=>Object.assign({on:true},x))),
-  classCh:['下一節課全班安靜上課，沒有人被提醒','今天午休全班都趴好，沒有人出聲','下一節課全班坐姿端正','今天打掃時間全班 10 分鐘內完成','放學前全班把座位和地板整理乾淨'].map(t=>({t,on:true})),
+  classCh:['下一節課全班安靜上課，沒有人被提醒','今天午休全班都趴好，沒有人出聲','下一節課全班坐姿端正','今天打掃時間全班 10 分鐘內完成','一起整理教室櫃子',CLASS_SIMON].map(t=>({t,on:true})),
   mystery:[C('山洞裡有禮物：得到 150 元','money',150),C('一陣幸運風：前進 4 格','move',4),C('山洞深處發現寶石：得到一顆還沒有的寶石','gem',1)],
   quiz:[
    Q('數學','mc','下面哪一個數是 12 的因數？','6',['5','8','6','9']),Q('數學','fill','三角形的三個內角加起來是幾度？（只寫數字）','180'),
@@ -505,7 +506,7 @@ function fresh(){
    Q('國語','mc','「因為下大雨，（　）運動會延期了。」括號裡要填什麼？','所以',['但是','所以','可是','雖然']),Q('國語','fill','成語「畫蛇添（　）」，括號裡是什麼字？','足'),
    Q('國語','mc','「晴」的部首是什麼？','日',['日','青','月','目']),Q('國語','mc','哪一個量詞用對了？','一本書',['一隻書','一本書','一條書','一張書']),
    Q('國語','mc','「小草在風中點頭。」用了哪一種修辭？','擬人',['譬喻','擬人','誇飾','設問']),Q('國語','fill','成語「守株待（　）」，括號裡是什麼字？','兔')],
-  qUsed:[],wishes:[],classPend:[],log:[],cv:13,round:1,roundStart:today(),roundBase:[1000,1000,1000,1000,1000],rounds:[]};
+  qUsed:[],wishes:[],classPend:[],log:[],cv:14,round:1,roundStart:today(),roundBase:[1000,1000,1000,1000,1000],rounds:[]};
 }
 function normalize(o){
  const f=fresh();
@@ -537,6 +538,15 @@ function normalize(o){
   got.forEach(i=>{const p=o.players[i];p.money=Math.max(0,p.money-1000)});
   if(got.size&&o.cfg.startMoney===2000)o.cfg.startMoney=1000;
   o.cv=13}
+ if(!(o.cv>=14)){
+  /* 版本 14：照老師的意思調整——拿掉紙團、「老師說」改成全班挑戰、換成拋接和比手畫腳；全班挑戰換「一起整理教室櫃子」。老師自己改過的內容都保留 */
+  const OUT=['30 秒內把 3 個紙團丟進回收桶（站在線後面）','和老師玩「老師說」，30 秒內都沒做錯動作'],
+   SWAP={'30 秒內唸三遍「吃葡萄不吐葡萄皮」，不能吃螺絲':MINI_NEW[2],'30 秒內用一隻手把 5 枝筆一枝一枝立起來排好':MINI_NEW[3]};
+  if(Array.isArray(o.mini)){o.mini=o.mini.filter(x=>!(x&&OUT.includes(x.t)));const have=new Set(o.mini.map(x=>x&&x.t));o.mini=o.mini.filter(x=>{if(!(x&&SWAP[x.t]))return true;if(have.has(SWAP[x.t]))return false;x.t=SWAP[x.t];have.add(x.t);return true})}
+  if(Array.isArray(o.classCh)){
+   o.classCh.forEach(x=>{if(x&&x.t==='放學前全班把座位和地板整理乾淨')x.t='一起整理教室櫃子'});
+   if(!o.classCh.some(x=>x&&x.t===CLASS_SIMON))o.classCh.push({t:CLASS_SIMON,on:true})}
+  o.cv=14}
  o.mini=o.mini.filter(x=>x&&typeof x==='object').map(x=>{if(x.k&&!SG[x.k])delete x.k;return x});
  if(!Array.isArray(o.cfg.ded)||!o.cfg.ded.length)o.cfg.ded=f.cfg.ded;
  o.cfg.ded=o.cfg.ded.filter(d=>d&&typeof d==='object').map(d=>({n:String(d.n||'').slice(0,12),s:String(d.s||'').slice(0,5),p:Math.max(0,Math.min(50,Math.round(+d.p)||0))}));
@@ -774,7 +784,7 @@ async function doQuiz(p,depth){
 }
 async function doDuel(p,depth){
  const oi=await pickPlayer(`擂台｜${esc(p.name)} 要找誰比賽？`,idx(p),false),o=S.players[oi];
- const how=pick(['猜拳三戰兩勝','各投 3 球，比誰進得多','比誰單腳站得久','比誰 10 秒內拍手最多下','各丟 3 個紙團進回收桶，比誰進得多','比誰先背完九九乘法的 7 那一排','比誰 20 秒內跳繩比較多下','比誰頭頂課本走得比較遠，書不能掉']);
+ const how=pick(['猜拳三戰兩勝','各投 3 球，比誰進得多','比誰單腳站得久（要配合上上下下左左右右）','比誰 10 秒內拍手最多下','比誰 20 秒內跳繩比較多下','比誰頭頂課本走得比較遠，書不能掉']);
  const r=await ask({title:'擂台',html:`<div class="cardtxt">${esc(p.name)}　VS　${esc(o.name)}</div>比賽方式：<b>${how}</b><p class="hint">贏的人前進 ${S.cfg.adv} 格，輸的人原地不動。</p>`,btns:[{t:`${esc(p.name)} 贏`,v:0,c:'pri'},{t:`${esc(o.name)} 贏`,v:1,c:'pri'},{t:'平手，都不動',v:2}]});
  if(r===0){log(p,'duel',0,'擂台贏了 '+o.name);await advance(p,S.cfg.adv,depth)}
  else if(r===1){log(o,'duel',0,'擂台贏了 '+p.name);await moveSteps(o,S.cfg.adv);await info('擂台',`${esc(o.name)} 贏了，前進 ${S.cfg.adv} 格，停在「${esc(sqName(o.pos))}」。`)}
