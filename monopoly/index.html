@@ -477,12 +477,12 @@ function fresh(){
  const X=(t,n)=>({t,k:'fine',n,on:true});
  const Q=(s,type,q,a,opts)=>({s,type,q,a,opts:opts||[],on:true});
  return {v:2,sel:0,
-  cfg:{threshold:20,startMoney:2000,salary:200,landPrice:200,housePrice:100,maxHouse:3,toll:true,tollBase:50,tollHouse:50,dailyLimit:5,taskReward:100,classReward:100,adv:2,bankRate:10,maxItems:3,
+  cfg:{threshold:20,startMoney:1000,salary:200,landPrice:200,housePrice:100,maxHouse:3,toll:true,tollBase:50,tollHouse:50,dailyLimit:5,taskReward:100,classReward:100,adv:2,bankRate:10,maxItems:3,
        bigPrize:'當天不用寫功課',
        ded:[{n:'上課分心',s:'分心',p:1},{n:'午休沒有準時睡覺',s:'午休',p:1},{n:'上課上廁所',s:'上廁所',p:1},{n:'坐姿不端正',s:'坐姿',p:1},{n:'上課沒舉手發言',s:'沒舉手',p:1},{n:'上課隨意走動',s:'走動',p:1},{n:'位置髒亂',s:'位置髒亂',p:1},{n:'聯絡簿沒寫',s:'聯絡簿',p:5},{n:'沒寫完功課',s:'功課',p:10}],
        price:{double:100,reroll:100,share:100,coop:100,remote:200,build:200,angel:200,tele:400,shield:400},
        sound:true,news:'',newsDouble:false,pw:''},
-  players:[0,1,2,3,4].map(i=>({name:'同學'+(i+1),pos:0,pts:0,money:2000,rolls:0,laps:0,items:[],gems:[],bank:0,jail:false,god:null,dbl:false,remote:false,bonus:0,coupons:[],pend:[],dd:{d:'',a:0}})),
+  players:[0,1,2,3,4].map(i=>({name:'同學'+(i+1),pos:0,pts:0,money:1000,rolls:0,laps:0,items:[],gems:[],bank:0,jail:false,god:null,dbl:false,remote:false,bonus:0,coupons:[],pend:[],dd:{d:'',a:0}})),
   lands:{},
   landNames:['操場','單槓草地','公車站','同學巷','動物之家','甜柿果園','便利商店','泰雅文物館','環山二巷','水果賣場','獵人步道','吊橋頭'],
   chance:[C('再擲一次！','roll',1),C('順風前進 3 格','move',3),C('主動幫同學撿起掉落的東西，得到 100 元','money',100),C('下課有把椅子靠好，得到 50 元','money',50),C('在山上撿到寶物，得到 150 元','money',150),C('雜貨店老闆送你一張道具','item'),
@@ -505,7 +505,7 @@ function fresh(){
    Q('國語','mc','「因為下大雨，（　）運動會延期了。」括號裡要填什麼？','所以',['但是','所以','可是','雖然']),Q('國語','fill','成語「畫蛇添（　）」，括號裡是什麼字？','足'),
    Q('國語','mc','「晴」的部首是什麼？','日',['日','青','月','目']),Q('國語','mc','哪一個量詞用對了？','一本書',['一隻書','一本書','一條書','一張書']),
    Q('國語','mc','「小草在風中點頭。」用了哪一種修辭？','擬人',['譬喻','擬人','誇飾','設問']),Q('國語','fill','成語「守株待（　）」，括號裡是什麼字？','兔')],
-  qUsed:[],wishes:[],classPend:[],log:[],cv:12,round:1,roundStart:today(),roundBase:[2000,2000,2000,2000,2000],rounds:[]};
+  qUsed:[],wishes:[],classPend:[],log:[],cv:13,round:1,roundStart:today(),roundBase:[1000,1000,1000,1000,1000],rounds:[]};
 }
 function normalize(o){
  const f=fresh();
@@ -527,10 +527,16 @@ function normalize(o){
  if(!o.cfg.bigPrize||/待確認/.test(o.cfg.bigPrize))o.cfg.bigPrize=f.cfg.bigPrize;
  if(!(o.cv>=11)){['chance','fate','mini','classCh','mystery'].forEach(k=>o[k]=f[k]);o.cv=11}
  if(!(o.cv>=12)){
-  /* 版本 12：基礎錢 1000 → 2000，每人補發差額；加新的小遊戲（老師改過的小遊戲都保留） */
-  if(o.cfg.startMoney===1000){o.cfg.startMoney=2000;const d=today(),t=clock();o.players.forEach((p,i)=>{p.money+=1000;o.log.push({d,t,who:i,k:'earn',a:1000,w:'基礎錢加到 2000 元，補發 1000 元',u:'元'})})}
+  /* 版本 12：加新的小遊戲（老師改過的小遊戲都保留）；錢不動 */
   const have=new Set(o.mini.map(x=>x&&x.t));f.mini.forEach(x=>{if(!have.has(x.t))o.mini.push(x)});
   o.cv=12}
+ if(!(o.cv>=13)){
+  /* 版本 13：老師決定先不加錢。收回之前自動補發的 1000 元（只收有補發紀錄的人），起始金額改回 1000 */
+  const TOP='基礎錢加到 2000 元，補發 1000 元',got=new Set();
+  o.log=o.log.filter(l=>{if(l&&l.w===TOP&&l.k==='earn'&&l.who>=0&&l.who<5&&!got.has(l.who)){got.add(l.who);return false}return true});
+  got.forEach(i=>{const p=o.players[i];p.money=Math.max(0,p.money-1000)});
+  if(got.size&&o.cfg.startMoney===2000)o.cfg.startMoney=1000;
+  o.cv=13}
  o.mini=o.mini.filter(x=>x&&typeof x==='object').map(x=>{if(x.k&&!SG[x.k])delete x.k;return x});
  if(!Array.isArray(o.cfg.ded)||!o.cfg.ded.length)o.cfg.ded=f.cfg.ded;
  o.cfg.ded=o.cfg.ded.filter(d=>d&&typeof d==='object').map(d=>({n:String(d.n||'').slice(0,12),s:String(d.s||'').slice(0,5),p:Math.max(0,Math.min(50,Math.round(+d.p)||0))}));
@@ -1065,7 +1071,7 @@ function logEv(e,lf){const b=e.target.closest('[data-lk]');if(b){lf.k=b.dataset.
 
 function dedList(){return S.cfg.ded.filter(d=>d&&d.n&&d.p>0)}
 function teachPage(tab0){
- let tab=tab0||'add',mn=2,mwhy='',mcus='',mm='plus',md=-1,mcn='',mdn='',mdw='',cWho=0,cN='',cWhy='';const msel=new Set(),lf={k:'all',w:-2},c=S.cfg;
+ let tab=tab0||'add',mn=2,mwhy='',mcus='',mm='plus',md=-1,mcn='',mdn='',mdw='',cWho=0,cN='',cWhy='',gWho=0,gN='',gWhy='';const msel=new Set(),lf={k:'all',w:-2},c=S.cfg;
  const v100=s=>{s=String(s).replace(/[０-９]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0xFEE0)).trim();const v=Math.round(+s);return s!==''&&v>=1&&v<=100?v:0};
  const plusN=()=>mcn!==''?v100(mcn):mn,cusDN=()=>v100(mdn);
  const goSt=()=>{if(!msel.size)return {ok:0,t:'先選同學'};const k=msel.size;
@@ -1080,6 +1086,8 @@ function teachPage(tab0){
       <div class="tb"><button type="button" class="btn pos" data-t="${i}" data-n="1">＋1</button><button type="button" class="btn pos" data-t="${i}" data-n="2">＋2</button><button type="button" class="btn pos" data-t="${i}" data-n="5">＋5</button>${D.map((x,j)=>`<button type="button" class="btn neg" data-t="${i}" data-d="${j}" title="${esc(x.n)}">${esc(x.s||x.n)} −${x.p}</button>`).join('')}</div></div>`}).join('');
     h+=`<div class="lbl">直接輸入分數<small>選同學、打分數，再按加分或扣分</small></div>
      <div class="cusbar"><select class="inp" id="cWho" aria-label="哪一位同學">${S.players.map((p,i)=>`<option value="${i}"${cWho===i?' selected':''}>${esc(p.name)}</option>`).join('')}</select><input class="inp" id="cN" type="number" inputmode="numeric" min="1" max="100" placeholder="幾分" aria-label="幾分" value="${esc(cN)}"><input class="inp" id="cWhy" maxlength="20" placeholder="原因（選填，例如：秩序）" aria-label="原因" value="${esc(cWhy)}"><button type="button" class="btn pos" data-cus="1">加分</button><button type="button" class="btn neg" data-cus="-1">扣分</button></div>`;
+    h+=`<div class="lbl">直接給錢<small>依獎勵給遊戲裡的錢，或收回</small></div>
+     <div class="cusbar"><select class="inp" id="gWho" aria-label="給誰">${S.players.map((p,i)=>`<option value="${i}"${gWho===i?' selected':''}>${esc(p.name)}（${p.money} 元）</option>`).join('')}<option value="-1"${gWho===-1?' selected':''}>全班每個人</option></select><input class="inp" id="gN" type="number" inputmode="numeric" min="1" max="9999" placeholder="幾元" aria-label="幾元" value="${esc(gN)}"><input class="inp" id="gWhy" maxlength="20" placeholder="原因（選填，例如：幫忙打掃）" aria-label="原因" value="${esc(gWhy)}"><button type="button" class="btn pos" data-gm="1">給錢</button><button type="button" class="btn neg" data-gm="-1">收回</button></div>`;
     h+=`<p class="hint">扣分：${D.map(x=>`${esc(x.s||x.n)}＝${esc(x.n)}`).join('、')}。項目可以在「設定 → 進階設定 → 扣分項目」改。直接輸入的扣分也會算進今日扣分。</p>`;
     const l=S.log[S.log.length-1];
     h+=`<div class="lastbar"><span>${l?`最近操作：${l.who>=0?esc(S.players[l.who].name):'全班'} ${l.a?(l.a>0?'+':'−')+Math.abs(l.a)+' '+(l.u||'元'):''}　${esc(l.w)}`:'還沒有操作'}</span><button type="button" id="tUndo">復原</button></div>`;
@@ -1100,14 +1108,20 @@ function teachPage(tab0){
    body.querySelectorAll('[data-mn]').forEach(x=>x.setAttribute('aria-pressed',String(mcn===''&&mn===+x.dataset.mn)));
    body.querySelectorAll('[data-md]').forEach(x=>x.setAttribute('aria-pressed',String(md===+x.dataset.md)))};
   body.oninput=e=>{const id=e.target.id,v=e.target.value;
-   if(id==='mwhy')mcus=v;else if(id==='cN')cN=v;else if(id==='cWhy')cWhy=v;
+   if(id==='mwhy')mcus=v;else if(id==='cN')cN=v;else if(id==='cWhy')cWhy=v;else if(id==='gN')gN=v;else if(id==='gWhy')gWhy=v;
    else if(id==='mnum'){mcn=v;updGo()}else if(id==='mdn'){mdn=v;md=v!==''?-2:(md===-2?-1:md);updGo()}else if(id==='mdw'){mdw=v;updGo()}};
-  body.onchange=e=>{if(e.target.id==='cWho'){cWho=+e.target.value;return}if(logEv(e,lf))draw()};
+  body.onchange=e=>{if(e.target.id==='cWho'){cWho=+e.target.value;return}if(e.target.id==='gWho'){gWho=+e.target.value;return}if(logEv(e,lf))draw()};
   body.onclick=e=>{
    const tb=e.target.closest('[data-tab]');if(tb){tab=tb.dataset.tab;draw();return}
    const cu=e.target.closest('[data-cus]');if(cu){const n=v100(cN),p=S.players[cWho];if(!n){toast('請先打 1～100 的分數。');return}
     const why=cWhy.trim();snap();if(cu.dataset.cus==='1'){addPts(p,n,why||'老師加分');sfx('good');toast(`${p.name} 加 ${n} 分`)}else{lose(p,n,why||'老師扣分');sfx('bad');toast(`${p.name} 扣 ${n} 分`)}
     cN='';cWhy='';save();draw();return}
+   const gm=e.target.closest('[data-gm]');if(gm){const s0=String(gN).replace(/[０-９]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0xFEE0)).trim(),n=Math.round(+s0);
+    if(!(s0!==''&&n>=1&&n<=9999)){toast('請先打 1～9999 的錢數。');return}
+    const who=gWho<0?S.players:[S.players[gWho]],why=gWhy.trim();snap();
+    if(gm.dataset.gm==='1'){who.forEach(p=>earn(p,n,why||'老師給錢',false));sfx('good');toast(gWho<0?`全班每人得到 ${n} 元`:`${who[0].name} 得到 ${n} 元`)}
+    else{let short=0;who.forEach(p=>{if(pay(p,n,why||'老師收回')<n)short=1});sfx('bad');toast((gWho<0?`全班每人收回 ${n} 元`:`${who[0].name} 收回 ${n} 元`)+(short?'（錢不夠的人收到 0 元為止）':''))}
+    gN='';gWhy='';save();draw();return}
    if(logEv(e,lf)){draw();return}
    const b=e.target.closest('[data-t]');if(b){const p=S.players[+b.dataset.t];snap();if(b.dataset.n){addPts(p,+b.dataset.n,'老師加分');sfx('good')}else{const x=dedList()[+b.dataset.d];lose(p,x.p,x.n);sfx('bad')}save();draw();return}
    if(e.target.closest('#tUndo')){const u=U.pop();if(!u){toast('沒有可以復原的步驟。');return}const lg=S.log.slice(0,u.n);S=JSON.parse(u.s);S.log=lg;save();draw();return}
